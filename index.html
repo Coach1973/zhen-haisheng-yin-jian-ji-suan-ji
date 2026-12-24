@@ -303,6 +303,11 @@ function syncRangeFromInput(p){
   paintRange(p.range);
 }
 var last=null;
+var LS_KEY='zhen-haisheng-yin-jian-calc';
+var lsSuppress=false;
+function lsSave(){if(lsSuppress)return;try{localStorage.setItem(LS_KEY,JSON.stringify({A:inA.value,B:inB.value,D:inD.value}));}catch(e){}}
+function lsClear(){try{localStorage.removeItem(LS_KEY);}catch(e){}}
+function lsLoad(){try{var raw=localStorage.getItem(LS_KEY);if(!raw)return null;var o=JSON.parse(raw);return (o&&o.A!==undefined&&o.B!==undefined&&o.D!==undefined)?o:null;}catch(e){return null;}}
 function calc(){
   var Awan=parseFloat(inA.value),A=Awan*10000,Braw=parseFloat(inB.value),B=(Braw>=1000?Braw:Braw*10000),D=parseFloat(inD.value);
   var errB=!(B>0),errD=!(D>0&&D<=100);
@@ -340,7 +345,10 @@ function calc(){
   document.getElementById('outHhint').textContent='一年共需 '+fmt(G)+' 次一對一 ÷ 50 週（每月約 '+fmt(perMonth)+' 次）';
   document.getElementById('advice').innerHTML='照這個目標，<span class="advice-hl">每週排 '+weeklyPlan+' 次一對一</span>最保險：一年做滿 '+fmt(G)+' 次，'+wanPlain(A)+'的目標就接得住。';
   last={A:A,B:B,D:D,C:C,E:E,G:G,H:H1,weeklyPlan:weeklyPlan};
+  lsSave();
 }
+var saved=lsLoad();
+if(saved){inA.value=saved.A;inB.value=saved.B;inD.value=saved.D;}
 pairs.forEach(function(p){
   p.input.addEventListener('input',function(){syncRangeFromInput(p);calc();});
   p.range.addEventListener('input',function(){p.input.value=p.range.value;paintRange(p.range);calc();});
@@ -380,10 +388,11 @@ document.getElementById('btnCopy').addEventListener('click',function(){
   }
 });
 document.getElementById('btnReset').addEventListener('click',function(){
+  lsClear();lsSuppress=true;
   inA.value=200;inB.value=5;inD.value=25;
   pairs.forEach(syncRangeFromInput);
   document.getElementById('copiedMsg').textContent='';
-  calc();
+  calc();lsSuppress=false;
 });
 var brand=document.getElementById('brandTop');
 brand.addEventListener('click',function(e){
